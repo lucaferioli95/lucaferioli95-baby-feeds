@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 - 2026-12-12
+- New Exercises tab (🤸 next to 🐝): today's baby exercises as simple cards. Tap a card to tick one go, ↩ undoes the last tick. Smoothening the palate ×1, releasing the jaw ×1, gappy pose ×2, neck extension ×5, hips opening ×1. A card turns green with ticks when that exercise is done for the day, and the top line shows how many are done.
+- Earlier days are tucked into a collapsed "Earlier" list with a done count per day. Ticks sync between phones like the nappy counts.
+- New Refresh link in the footer: clears the cached files and reloads the latest version from the website; your data is kept.
+
 ## 2.5.2 - 2026-11-26
 - The round button and the app icon are now a graded yellow (light butter to honey).
 

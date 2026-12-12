@@ -34,6 +34,14 @@ h1{font-size:18px;margin:0}
 .qbar{position:absolute;left:0;top:0;bottom:0;background:var(--line);z-index:0;border-radius:8px}
 .qdt{position:relative;z-index:1}.qe{color:var(--muted)}
 #qOld .dayd{margin:6px 0}
+.xc{display:flex;align-items:center;gap:12px;width:100%;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:12px 14px;margin:8px 0;font:inherit;color:var(--fg);text-align:left}
+.xc .xi{font-size:26px}.xc .xn{flex:1;font-weight:600}.xc .xn small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.xdots{display:flex;gap:6px}.xdot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
+.xdot.on{background:var(--accent);border-color:var(--accent)}
+.xc.done{background:#e6f2e3;border-color:#9cc596;border-left-color:#4f9a45}.xc.done .xdot.on{background:#4f9a45;border-color:#4f9a45}
+.xc.done .xn{color:#2f6b28}
+.xundo{border:0;background:none;color:var(--muted);font-size:20px;padding:4px 6px}
+.xall{text-align:center;font-weight:700;color:#2f6b28}
 .qsum{text-align:center;font-weight:700;font-size:18px;margin:8px 0}
 .big{display:block;width:100%;border:0;border-radius:20px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:22px;font-weight:700;padding:34px 0;margin:10px 0}
 .big.stop{background:var(--deep);color:#fff}
@@ -79,6 +87,8 @@ input{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid var(-
 <main id="app">
   <header><h1>Baby Feeds</h1><button type="button" class="linkbtn" id="installBtn">Install app</button></header>
 
+  <nav class="tabs"><button type="button" class="tab on" data-tab="quick">🐝</button><button type="button" class="tab" data-tab="ex">🤸</button></nav>
+
   <section id="quick">
     <div class="qsince" id="qSince"></div>
     <button type="button" class="round" id="qBtn" aria-label="Feed">🐝</button>
@@ -92,6 +102,12 @@ input{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid var(-
     </div>
     <div id="qToday"></div>
     <details class="dayd" id="qOldWrap"><summary class="day"><span class="dl">Earlier</span></summary><div id="qOld"></div></details>
+  </section>
+
+  <section id="ex" hidden>
+    <div class="qsince" id="exSum"></div>
+    <div id="exToday"></div>
+    <details class="dayd" id="exOldWrap"><summary class="day"><span class="dl">Earlier</span></summary><div id="exOld"></div></details>
   </section>
 
   <section id="live" hidden style="display:none">
@@ -151,12 +167,12 @@ input{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid var(-
     <button class="btn ghost" id="exportBtn" type="button">⬇ CSV</button>
   </section>
 
-  <p class="foot">Version <span id="ver"></span> · <a href="https://github.com/lucaferioli95/lucaferioli95-baby-feeds/blob/main/CHANGELOG.md">Changelog</a> · <span id="hostNote"></span><br><span id="syncUi">Data is also kept on this device.</span></p>
+  <p class="foot">Version <span id="ver"></span> · <a href="https://github.com/lucaferioli95/lucaferioli95-baby-feeds/blob/main/CHANGELOG.md">Changelog</a> · <button type="button" class="linkbtn" id="refreshBtn" style="padding:0">Refresh</button> · <span id="hostNote"></span><br><span id="syncUi">Data is also kept on this device.</span></p>
 </main>
 <script src="supabase.js"></script>
 <script src="install.js"></script>
 <script>
-var APP_VERSION = '2.5.2';
+var APP_VERSION = '2.6.0';
 var KEY = 'bf-feeds-v1', LIVE = 'bf-live-v1';
 function $(id){ return document.getElementById(id); }
 function load(k, d){ try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e){ return d; } }
@@ -210,12 +226,58 @@ function commit(push){
 }
 function toMs(date, time){ var d = date.split('-'), t = time.split(':'); return new Date(+d[0], +d[1]-1, +d[2], +t[0], +t[1]).getTime(); }
 
+
+/* exercises: one small record per tick (synced like the nappies) */
+var EX = [
+  {k:'palate', n:'Smoothening the palate', ic:'👅', x:1},
+  {k:'jaw',    n:'Releasing the jaw',      ic:'😮', x:1},
+  {k:'gappy',  n:'Gappy pose',             ic:'🧘', x:2},
+  {k:'neck',   n:'Neck extension',         ic:'🙆', x:5},
+  {k:'hips',   n:'Hips opening',           ic:'🦋', x:1}
+];
+var xstore = load('bf-ex-v1', []);   // {id, day, k, t, del}
+function xcount(day, k){ return xstore.filter(function(x){ return x.day === day && x.k === k && !x.del; }).length; }
+function xDone(day){ return EX.filter(function(e){ return xcount(day, e.k) >= e.x; }).length; }
+function xCommit(push){ save('bf-ex-v1', xstore); if (!$('ex').hidden) renderEx(); if (push !== false) syncSoon(); }
+function renderEx(){
+  var td = dstr(Date.now()), n = xDone(td);
+  $('exSum').innerHTML = n === EX.length ? '<span class="xall">✓ All done today 🎉</span>' : n + ' of ' + EX.length + ' done today';
+  $('exToday').innerHTML = EX.map(function(e){
+    var c = xcount(td, e.k), dots = '';
+    for (var i = 0; i < Math.max(e.x, c); i++) dots += '<span class="xdot' + (i < c ? ' on' : '') + '">' + (i < c ? '✓' : '') + '</span>';
+    return '<div class="xc' + (c >= e.x ? ' done' : '') + '" data-k="' + e.k + '" role="button"><span class="xi">' + e.ic + '</span><span class="xn">' + e.n + '<small>×' + e.x + ' a day</small></span><span class="xdots">' + dots + '</span>' + (c ? '<button type="button" class="xundo" data-k="' + e.k + '" aria-label="Undo one">↩</button>' : '') + '</div>';
+  }).join('');
+  var days = {};
+  xstore.forEach(function(x){ if (!x.del && x.day !== td) days[x.day] = 1; });
+  var ks = Object.keys(days).sort().reverse();
+  $('exOldWrap').hidden = !ks.length;
+  $('exOld').innerHTML = ks.map(function(k){
+    var d = xDone(k);
+    return '<details class="dayd"><summary class="day"><span class="dl">' + dayLabel(k) + '</span><span>' + (d === EX.length ? '✓ ' : '') + d + '/' + EX.length + '</span></summary>' +
+      EX.map(function(e){ var c = xcount(k, e.k); return '<div class="sub" style="text-align:left;padding:4px 14px">' + (c >= e.x ? '✓' : '·') + ' ' + e.ic + ' ' + e.n + ' <b>' + c + '/' + e.x + '</b></div>'; }).join('') + '</details>';
+  }).join('');
+}
+$('exToday').onclick = function(e){
+  var td = dstr(Date.now()), u = e.target.closest('.xundo');
+  if (u){
+    var l = xstore.filter(function(x){ return x.day === td && x.k === u.dataset.k && !x.del; }).sort(function(a, c){ return c.t - a.t; })[0];
+    if (l){ l.del = true; l.t = Date.now(); xCommit(); }
+    return;
+  }
+  var c = e.target.closest('.xc'); if (!c) return;
+  var ex = EX.filter(function(x){ return x.k === c.dataset.k; })[0];
+  if (xcount(td, ex.k) >= ex.x) return;    // already done for today; use ↩ to undo
+  xstore.push({id: newId(), day: td, k: ex.k, t: Date.now()}); xCommit();
+  try { navigator.vibrate && navigator.vibrate(15); } catch(err){}
+};
+
 /* tabs */
 function tab(name){
-  ['quick','live','add','hist'].forEach(function(t){ $(t).hidden = t !== name; });
+  ['quick','ex','live','add','hist'].forEach(function(t){ $(t).hidden = t !== name; });
   document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === name); });
   if (name === 'hist') renderHist();
   if (name === 'quick') renderQuick();
+  if (name === 'ex') renderEx();
   if (name === 'add' && editing === null) resetForm();
 }
 document.querySelectorAll('.tab').forEach(function(b){ b.onclick = function(){ if (b.dataset.tab !== 'add') editing = null; tab(b.dataset.tab); }; });
@@ -504,6 +566,19 @@ async function sync(){
     dstore.forEach(function(f){ var x = dremote[f.id]; if (!x || (f.t || 0) > Number(x.t)) dup.push({id: f.id, day: f.day, kind: f.k, t: f.t, deleted: !!f.del}); });
     if (dup.length){ var du = await sb.from('bf_diapers').upsert(dup); if (du.error) throw du.error; }
     if (dchanged) dCommit(false);
+    var xr = await sb.from('bf_exercises').select('*').range(0, 19999);
+    if (xr.error) throw xr.error;
+    var xremote = {}, xlocal = {}, xchanged = false, xup = [];
+    xr.data.forEach(function(x){ xremote[x.id] = x; });
+    xstore.forEach(function(f){ xlocal[f.id] = f; });
+    xr.data.forEach(function(x){
+      var f = xlocal[x.id];
+      if (!f){ xstore.push({id: x.id, day: x.day, k: x.kind, t: Number(x.t), del: x.deleted}); xchanged = true; }
+      else if (Number(x.t) > (f.t || 0)){ f.t = Number(x.t); f.del = x.deleted; xchanged = true; }
+    });
+    xstore.forEach(function(f){ var x = xremote[f.id]; if (!x || (f.t || 0) > Number(x.t)) xup.push({id: f.id, day: f.day, kind: f.k, t: f.t, deleted: !!f.del}); });
+    if (xup.length){ var xu = await sb.from('bf_exercises').upsert(xup); if (xu.error) throw xu.error; }
+    if (xchanged) xCommit(false);
     lastSync = Date.now(); syncErr = false; syncMsg = '';
   } catch(e){ syncErr = true; syncMsg = (e && (e.message || e.code)) || ''; }
   syncing = false; paintSync();
