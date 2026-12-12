@@ -172,7 +172,7 @@ input{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid var(-
 <script src="supabase.js"></script>
 <script src="install.js"></script>
 <script>
-var APP_VERSION = '2.6.0';
+var APP_VERSION = '2.6.1';
 var KEY = 'bf-feeds-v1', LIVE = 'bf-live-v1';
 function $(id){ return document.getElementById(id); }
 function load(k, d){ try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e){ return d; } }
@@ -232,7 +232,7 @@ var EX = [
   {k:'palate', n:'Smoothening the palate', ic:'👅', x:1},
   {k:'jaw',    n:'Releasing the jaw',      ic:'😮', x:1},
   {k:'gappy',  n:'Gappy pose',             ic:'🧘', x:2},
-  {k:'neck',   n:'Neck extension',         ic:'🙆', x:5},
+  {k:'neck',   n:'Neck extension',         ic:'🙆', x:4},
   {k:'hips',   n:'Hips opening',           ic:'🦋', x:1}
 ];
 var xstore = load('bf-ex-v1', []);   // {id, day, k, t, del}
