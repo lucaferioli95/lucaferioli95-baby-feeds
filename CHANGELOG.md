@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.8.0 - 2026-12-13
+- Exercises: more than one photo per exercise. The exercise icon stays, the camera button is gone, and the exercise name is now an underlined link: tap it to see the photos (swipe sideways for the next one) and add or remove photos there. Photos you added in 2.7.0 are kept.
+
 ## 2.7.0 - 2026-12-13
 - Exercises: add a photo of each pose. Tap 📷 on a card to choose or take a photo; it replaces the emoji with a thumbnail. Tap the thumbnail to see the photo large, with options to change or remove it. Photos are shrunk to a small size and sync between phones.
 
