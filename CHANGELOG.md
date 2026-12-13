@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.8.1 - 2026-12-13
+- Exercises: hips opening is now ×4 a day.
+
 ## 2.8.0 - 2026-12-13
 - Exercises: more than one photo per exercise. The exercise icon stays, the camera button is gone, and the exercise name is now an underlined link: tap it to see the photos (swipe sideways for the next one) and add or remove photos there. Photos you added in 2.7.0 are kept.
 
