@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.7.0 - 2026-12-13
+- Exercises: add a photo of each pose. Tap 📷 on a card to choose or take a photo; it replaces the emoji with a thumbnail. Tap the thumbnail to see the photo large, with options to change or remove it. Photos are shrunk to a small size and sync between phones.
+
 ## 2.6.1 - 2026-12-12
 - Exercises: neck extension is now ×4 a day.
 

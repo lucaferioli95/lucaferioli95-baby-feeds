@@ -41,6 +41,12 @@ h1{font-size:18px;margin:0}
 .xc.done{background:#e6f2e3;border-color:#9cc596;border-left-color:#4f9a45}.xc.done .xdot.on{background:#4f9a45;border-color:#4f9a45}
 .xc.done .xn{color:#2f6b28}
 .xundo{border:0;background:none;color:var(--muted);font-size:20px;padding:4px 6px}
+.xph{width:46px;height:46px;border-radius:10px;border:0;padding:0;background:var(--bg);overflow:hidden;flex:none;font-size:26px;line-height:46px;text-align:center}
+.xph img{width:100%;height:100%;object-fit:cover;display:block}
+.xcam{border:1px dashed var(--line);background:none;border-radius:8px;font-size:15px;padding:4px 7px;color:var(--muted)}
+.xview{position:fixed;inset:0;z-index:30;background:rgba(10,12,20,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.xview img{max-width:100%;max-height:75vh;border-radius:12px}.xview b{color:#fff}
+.xview .qrow{width:100%;max-width:420px}
 .xall{text-align:center;font-weight:700;color:#2f6b28}
 .qsum{text-align:center;font-weight:700;font-size:18px;margin:8px 0}
 .big{display:block;width:100%;border:0;border-radius:20px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:22px;font-weight:700;padding:34px 0;margin:10px 0}
@@ -110,6 +116,9 @@ input{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid var(-
     <details class="dayd" id="exOldWrap"><summary class="day"><span class="dl">Earlier</span></summary><div id="exOld"></div></details>
   </section>
 
+  <div class="xview" id="xView" hidden><b id="xViewT"></b><img id="xViewImg" alt=""><div class="qrow"><button type="button" class="btn" id="xChange">📷</button><button type="button" class="btn alt" id="xRemove">🗑</button><button type="button" class="btn alt" id="xClose">✕</button></div></div>
+  <input type="file" accept="image/*" id="xFile" hidden>
+
   <section id="live" hidden style="display:none">
     <div class="sub" id="lastFeed"></div>
     <div class="clock" id="clock" hidden>00:00</div>
@@ -172,7 +181,7 @@ input{width:100%;font:inherit;font-size:18px;padding:10px;border:1px solid var(-
 <script src="supabase.js"></script>
 <script src="install.js"></script>
 <script>
-var APP_VERSION = '2.6.1';
+var APP_VERSION = '2.7.0';
 var KEY = 'bf-feeds-v1', LIVE = 'bf-live-v1';
 function $(id){ return document.getElementById(id); }
 function load(k, d){ try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e){ return d; } }
@@ -235,7 +244,8 @@ var EX = [
   {k:'neck',   n:'Neck extension',         ic:'🙆', x:4},
   {k:'hips',   n:'Hips opening',           ic:'🦋', x:1}
 ];
-var xstore = load('bf-ex-v1', []);   // {id, day, k, t, del}
+var xstore = load('bf-ex-v1', []);
+var xph = load('bf-exph-v1', {});   // k -> {d: small JPEG data URL, t, del}   // {id, day, k, t, del}
 function xcount(day, k){ return xstore.filter(function(x){ return x.day === day && x.k === k && !x.del; }).length; }
 function xDone(day){ return EX.filter(function(e){ return xcount(day, e.k) >= e.x; }).length; }
 function xCommit(push){ save('bf-ex-v1', xstore); if (!$('ex').hidden) renderEx(); if (push !== false) syncSoon(); }
@@ -245,7 +255,7 @@ function renderEx(){
   $('exToday').innerHTML = EX.map(function(e){
     var c = xcount(td, e.k), dots = '';
     for (var i = 0; i < Math.max(e.x, c); i++) dots += '<span class="xdot' + (i < c ? ' on' : '') + '">' + (i < c ? '✓' : '') + '</span>';
-    return '<div class="xc' + (c >= e.x ? ' done' : '') + '" data-k="' + e.k + '" role="button"><span class="xi">' + e.ic + '</span><span class="xn">' + e.n + '<small>×' + e.x + ' a day</small></span><span class="xdots">' + dots + '</span>' + (c ? '<button type="button" class="xundo" data-k="' + e.k + '" aria-label="Undo one">↩</button>' : '') + '</div>';
+    return '<div class="xc' + (c >= e.x ? ' done' : '') + '" data-k="' + e.k + '" role="button">' + (xph[e.k] && !xph[e.k].del && xph[e.k].d ? '<button type="button" class="xph" data-k="' + e.k + '" aria-label="Show the pose"><img src="' + xph[e.k].d + '" alt=""></button>' : '<span class="xi">' + e.ic + '</span>') + '<span class="xn">' + e.n + '<small>×' + e.x + ' a day</small></span><span class="xdots">' + dots + '</span>' + (xph[e.k] && !xph[e.k].del && xph[e.k].d ? '' : '<button type="button" class="xcam" data-k="' + e.k + '" aria-label="Add a photo of the pose">📷</button>') + (c ? '<button type="button" class="xundo" data-k="' + e.k + '" aria-label="Undo one">↩</button>' : '') + '</div>';
   }).join('');
   var days = {};
   xstore.forEach(function(x){ if (!x.del && x.day !== td) days[x.day] = 1; });
@@ -257,8 +267,35 @@ function renderEx(){
       EX.map(function(e){ var c = xcount(k, e.k); return '<div class="sub" style="text-align:left;padding:4px 14px">' + (c >= e.x ? '✓' : '·') + ' ' + e.ic + ' ' + e.n + ' <b>' + c + '/' + e.x + '</b></div>'; }).join('') + '</details>';
   }).join('');
 }
+var xPickFor = null, xViewK = null;
+function exName(k){ return EX.filter(function(e){ return e.k === k; })[0].n; }
+function xOpenView(k){ xViewK = k; $('xViewT').textContent = exName(k); $('xViewImg').src = xph[k].d; $('xView').hidden = false; }
+function xCloseView(){ $('xView').hidden = true; xViewK = null; }
+$('xClose').onclick = xCloseView;
+$('xView').onclick = function(e){ if (e.target === this) xCloseView(); };
+$('xChange').onclick = function(){ xPickFor = xViewK; $('xFile').click(); };
+$('xRemove').onclick = function(){ if (xViewK && confirm('Remove this photo?')){ xph[xViewK] = {d: '', t: Date.now(), del: true}; xPhCommit(); xCloseView(); } };
+function xPhCommit(push){ save('bf-exph-v1', xph); if (!$('ex').hidden) renderEx(); if (push !== false) syncSoon(); }
+$('xFile').onchange = function(){
+  var f = this.files && this.files[0], k = xPickFor; this.value = '';
+  if (!f || !k) return;
+  var img = new Image(), url = URL.createObjectURL(f);
+  img.onload = function(){
+    var m = 800, r = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    xph[k] = {d: c.toDataURL('image/jpeg', 0.75), t: Date.now()}; xPhCommit();
+    if (!$('xView').hidden) xOpenView(k);
+    toast('Photo saved');
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); toast('Could not read that photo'); };
+  img.src = url;
+};
 $('exToday').onclick = function(e){
   var td = dstr(Date.now()), u = e.target.closest('.xundo');
+  var pv = e.target.closest('.xph'), pc = e.target.closest('.xcam');
+  if (pv){ xOpenView(pv.dataset.k); return; }
+  if (pc){ xPickFor = pc.dataset.k; $('xFile').click(); return; }
   if (u){
     var l = xstore.filter(function(x){ return x.day === td && x.k === u.dataset.k && !x.del; }).sort(function(a, c){ return c.t - a.t; })[0];
     if (l){ l.del = true; l.t = Date.now(); xCommit(); }
@@ -579,6 +616,16 @@ async function sync(){
     xstore.forEach(function(f){ var x = xremote[f.id]; if (!x || (f.t || 0) > Number(x.t)) xup.push({id: f.id, day: f.day, kind: f.k, t: f.t, deleted: !!f.del}); });
     if (xup.length){ var xu = await sb.from('bf_exercises').upsert(xup); if (xu.error) throw xu.error; }
     if (xchanged) xCommit(false);
+    var pr = await sb.from('bf_ex_photos').select('*');
+    if (pr.error) throw pr.error;
+    var pchanged = false, pup = [], premote = {};
+    pr.data.forEach(function(x){
+      premote[x.k] = x; var l = xph[x.k];
+      if (!l || Number(x.t) > (l.t || 0)){ xph[x.k] = {d: x.d, t: Number(x.t), del: x.deleted}; pchanged = true; }
+    });
+    Object.keys(xph).forEach(function(k){ var x = premote[k]; if (!x || (xph[k].t || 0) > Number(x.t)) pup.push({k: k, d: xph[k].d || '', t: xph[k].t || 0, deleted: !!xph[k].del}); });
+    if (pup.length){ var pu = await sb.from('bf_ex_photos').upsert(pup); if (pu.error) throw pu.error; }
+    if (pchanged) xPhCommit(false);
     lastSync = Date.now(); syncErr = false; syncMsg = '';
   } catch(e){ syncErr = true; syncMsg = (e && (e.message || e.code)) || ''; }
   syncing = false; paintSync();
